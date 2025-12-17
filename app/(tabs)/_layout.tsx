@@ -5,33 +5,28 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#6B7280',
+        tabBarActiveTintColor: '#4DD4D8',
+        tabBarInactiveTintColor: '#8B93B0',
         tabBarStyle: {
-          backgroundColor: '#fff',
+          backgroundColor: '#1A2341',
           borderTopWidth: 1,
-          borderTopColor: '#E5E7EB',
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 8,
+          borderTopColor: '#ffffff10',
+          height: 70,
+          paddingBottom: 12,
+          paddingTop: 12,
+          paddingHorizontal: 16,
         },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '500',
         },
-        headerStyle: {
-          backgroundColor: '#2563EB',
-        },
-        headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
+        headerShown: false,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
+          title: 'Home',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={size} color={color} />
           ),
@@ -42,25 +37,25 @@ export default function TabsLayout() {
         options={{
           title: 'Expenses',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="wallet" size={size} color={color} />
+            <Ionicons name="receipt" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="budgets"
+        name="tips"
         options={{
-          title: 'Budgets',
+          title: 'Tips',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="stats-chart" size={size} color={color} />
+            <Ionicons name="bulb" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="categories"
+        name="bank"
         options={{
-          title: 'Categories',
+          title: 'Bank',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="grid" size={size} color={color} />
+            <Ionicons name="card" size={size} color={color} />
           ),
         }}
       />
@@ -71,6 +66,18 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="settings" size={size} color={color} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="budgets"
+        options={{
+          href: null, // Hide from tabs
+        }}
+      />
+      <Tabs.Screen
+        name="categories"
+        options={{
+          href: null, // Hide from tabs
         }}
       />
     </Tabs>

@@ -2,53 +2,186 @@ import React, { useState, useEffect } from 'react'
 import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native'
 import { useAuth } from '@/context/AuthContext'
 import { api } from '@/lib/api'
-import { DashboardSummary } from '@/types'
-// import { VictoryPie } from 'victory-native'
+import { useFocusEffect } from 'expo-router'
+import * as Location from 'expo-location'
+
+// Import new components
+import InflationRateCard from '@/components/InflationRateCard'
+import BudgetOverviewCard from '@/components/BudgetOverviewCard'
+import SavingsTipsCard from '@/components/SavingsTipsCard'
+import LocalDealsCard from '@/components/LocalDealsCard'
+
+interface BudgetSummary {
+  totalBudget: number
+  totalSpent: number
+  percentage: number
+  categories: Array<{
+    id: string
+    name: string
+    icon: string
+    budget: number
+    spent: number
+    percentage: number
+  }>
+}
+
+interface SavingsTip {
+  id: string
+  title: string
+  description: string
+  icon: string
+  priority: 'HIGH' | 'MEDIUM' | 'LOW'
+  category: string
+}
+
+interface Deal {
+  id: string
+  product: string
+  store: string
+  oldPrice: number
+  newPrice: number
+  discount: number
+  location: {
+    lat: number
+    lng: number
+    address?: string
+  }
+  validUntil: string
+  category?: string
+  distance?: number
+}
 
 export default function DashboardScreen() {
   const { user } = useAuth()
-  const [data, setData] = useState<DashboardSummary | null>(null)
+  const [budgetSummary, setBudgetSummary] = useState<BudgetSummary | null>(null)
+  const [personalizedTips, setPersonalizedTips] = useState<SavingsTip[]>([])
+  const [nearbyDeals, setNearbyDeals] = useState<Deal[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
 
-  const fetchDashboard = async () => {
+  useEffect(() => {
+    fetchDashboardData()
+    requestLocationPermission()
+  }, [])
+
+  useFocusEffect(
+    React.useCallback(() => {
+      // Refresh data when screen comes into focus
+      fetchDashboardData()
+    }, [])
+  )
+
+  const requestLocationPermission = async () => {
     try {
-      console.log('📱 [Mobile] Fetching dashboard data...')
-      const response = await api.analytics.getSummary()
-      console.log('📱 [Mobile] Full response:', JSON.stringify(response, null, 2))
-      console.log('📱 [Mobile] response.data:', JSON.stringify(response.data, null, 2))
-      console.log('📱 [Mobile] response.data.data:', JSON.stringify(response.data?.data, null, 2))
+      const { status } = await Location.requestForegroundPermissionsAsync()
+      if (status === 'granted') {
+        const location = await Location.getCurrentPositionAsync({})
+        setUserLocation({
+          lat: location.coords.latitude,
+          lng: location.coords.longitude
+        })
+        // Fetch deals with location
+        fetchNearbyDeals(location.coords.latitude, location.coords.longitude)
+      } else {
+        console.log('📍 Location permission denied')
+        // Fetch deals without location (will show all deals)
+        fetchNearbyDeals()
+      }
+    } catch (error) {
+      console.error('❌ Location permission error:', error)
+      fetchNearbyDeals()
+    }
+  }
 
-      // Backend returns { status: 'success', data: {...} }
-      const dashboardData = response.data?.data || response.data
-      console.log('📱 [Mobile] Setting dashboard data:', JSON.stringify(dashboardData, null, 2))
-      setData(dashboardData)
+  const fetchDashboardData = async () => {
+    try {
+      console.log('📱 [Dashboard] Fetching all dashboard data...')
+
+      // Fetch budget summary
+      fetchBudgetSummary()
+
+      // Fetch personalized tips
+      fetchPersonalizedTips()
+
+      // Fetch nearby deals (if location available)
+      if (userLocation) {
+        fetchNearbyDeals(userLocation.lat, userLocation.lng)
+      }
     } catch (error: any) {
-      console.error('❌ [Mobile] Failed to fetch dashboard:', error)
-      console.error('❌ [Mobile] Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      })
+      console.error('❌ [Dashboard] Failed to fetch dashboard data:', error)
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
   }
 
-  useEffect(() => {
-    fetchDashboard()
-  }, [])
+  const fetchBudgetSummary = async () => {
+    try {
+      console.log('💰 [Dashboard] Fetching budget summary...')
+      const response = await api.budgets.getSummary()
+      console.log('💰 [Dashboard] Budget summary response:', JSON.stringify(response.data, null, 2))
+
+      const summary = response.data?.data || response.data
+      setBudgetSummary(summary)
+    } catch (error: any) {
+      console.error('❌ [Dashboard] Failed to fetch budget summary:', error)
+      console.error('❌ [Dashboard] Error details:', error.response?.data)
+      // Set empty state if no budget exists
+      setBudgetSummary({
+        totalBudget: 0,
+        totalSpent: 0,
+        percentage: 0,
+        categories: []
+      })
+    }
+  }
+
+  const fetchPersonalizedTips = async () => {
+    try {
+      console.log('💡 [Dashboard] Fetching personalized tips...')
+      const response = await api.tips.getPersonalized()
+      console.log('💡 [Dashboard] Tips response:', response.data)
+
+      const tips = response.data?.data || response.data
+      setPersonalizedTips(Array.isArray(tips) ? tips : [])
+    } catch (error: any) {
+      console.error('❌ [Dashboard] Failed to fetch tips:', error)
+      setPersonalizedTips([])
+    }
+  }
+
+  const fetchNearbyDeals = async (lat?: number, lng?: number) => {
+    try {
+      console.log('🏷️ [Dashboard] Fetching nearby deals...', { lat, lng })
+
+      if (lat && lng) {
+        const response = await api.deals.getNearby({ lat, lng, radius: 2 })
+        console.log('🏷️ [Dashboard] Deals response:', response.data)
+
+        const deals = response.data?.data || response.data
+        setNearbyDeals(Array.isArray(deals) ? deals : [])
+      } else {
+        // TODO: Fetch all deals or skip if no location
+        console.log('🏷️ [Dashboard] No location, skipping deals')
+        setNearbyDeals([])
+      }
+    } catch (error: any) {
+      console.error('❌ [Dashboard] Failed to fetch deals:', error)
+      setNearbyDeals([])
+    }
+  }
 
   const onRefresh = () => {
     setRefreshing(true)
-    fetchDashboard()
+    fetchDashboardData()
   }
 
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#2563EB" />
+        <ActivityIndicator size="large" color="#4DD4D8" />
+        <Text style={styles.loadingText}>Loading dashboard...</Text>
       </View>
     )
   }
@@ -57,82 +190,48 @@ export default function DashboardScreen() {
     <ScrollView
       style={styles.container}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#4DD4D8"
+        />
       }
+      showsVerticalScrollIndicator={false}
     >
+      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.greeting}>Welcome, {user?.name || 'User'}!</Text>
         <Text style={styles.subtitle}>Here's your financial overview</Text>
       </View>
 
-      {/* Stats Cards */}
-      <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>Total Expenses</Text>
-          <Text style={styles.statValue}>₺{data?.totalExpenses?.toFixed(2) || '0.00'}</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>Budget Usage</Text>
-          <Text style={styles.statValue}>{data?.budgetUsage?.toFixed(0) || '0'}%</Text>
-        </View>
-      </View>
+      {/* 1. Inflation Rate Card (TOP PRIORITY) */}
+      <InflationRateCard />
 
-      <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>Total Income</Text>
-          <Text style={styles.statValue}>₺{data?.totalIncome?.toFixed(2) || '0.00'}</Text>
-        </View>
-      </View>
-
-      {/* Category Pie Chart */}
-      {/* {data?.categoryBreakdown && data.categoryBreakdown.length > 0 && (
-        <View style={styles.chartContainer}>
-          <Text style={styles.sectionTitle}>Spending by Category</Text>
-          <VictoryPie
-            data={data.categoryBreakdown.map((item) => ({
-              x: item.category,
-              y: item.amount,
-            }))}
-            colorScale={data.categoryBreakdown.map((c) => c.color)}
-            height={250}
-            padding={{ top: 20, bottom: 40, left: 40, right: 40 }}
-            style={{
-              labels: { fontSize: 12, fill: '#374151' },
-            }}
-          />
-        </View>
-      )} */}
-
-      {/* Recent Expenses */}
-      {data?.recentExpenses && data.recentExpenses.length > 0 && (
-        <View style={styles.recentSection}>
-          <Text style={styles.sectionTitle}>Recent Expenses</Text>
-          {data.recentExpenses.map((expense) => (
-            <View key={expense.id} style={styles.expenseItem}>
-              <Text style={styles.expenseIcon}>{expense.category?.icon || '💰'}</Text>
-              <View style={styles.expenseDetails}>
-                <Text style={styles.expenseDescription}>
-                  {expense.description || 'No description'}
-                </Text>
-                <Text style={styles.expenseCategory}>
-                  {expense.category?.name || 'Uncategorized'}
-                </Text>
-                <Text style={styles.expenseDate}>
-                  {new Date(expense.date).toLocaleDateString()}
-                </Text>
-              </View>
-              <Text style={styles.expenseAmount}>₺{expense.amount.toFixed(2)}</Text>
-            </View>
-          ))}
+      {/* 2. Budget Overview Card (6 categories) */}
+      {budgetSummary && budgetSummary.categories.length > 0 ? (
+        <BudgetOverviewCard
+          totalBudget={budgetSummary.totalBudget}
+          totalSpent={budgetSummary.totalSpent}
+          percentage={budgetSummary.percentage}
+          categories={budgetSummary.categories}
+        />
+      ) : (
+        <View style={styles.emptyBudgetCard}>
+          <Text style={styles.emptyTitle}>No Budget Set</Text>
+          <Text style={styles.emptyText}>
+            Create a budget to start tracking your spending
+          </Text>
         </View>
       )}
 
-      {!data?.recentExpenses?.length && (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>No expenses yet</Text>
-          <Text style={styles.emptySubtext}>Start tracking your expenses to see insights</Text>
-        </View>
-      )}
+      {/* 3. Smart Savings Tips Card (First 3 tips) */}
+      <SavingsTipsCard tips={personalizedTips.slice(0, 3)} />
+
+      {/* 4. Local Deals Card (First 4 deals) */}
+      {userLocation && <LocalDealsCard deals={nearbyDeals.slice(0, 4)} />}
+
+      {/* Bottom spacing */}
+      <View style={styles.bottomSpacing} />
     </ScrollView>
   )
 }
@@ -140,128 +239,54 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#0A0E27',
   },
   centered: {
     justifyContent: 'center',
     alignItems: 'center',
   },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#8B93B0',
+  },
   header: {
     padding: 20,
     paddingTop: 60,
+    paddingBottom: 12,
   },
   greeting: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   subtitle: {
     fontSize: 16,
-    color: '#6B7280',
+    color: '#8B93B0',
     marginTop: 4,
   },
-  statsGrid: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    gap: 16,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  statLabel: {
-    color: '#6B7280',
-    fontSize: 14,
-    marginBottom: 8,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-  },
-  chartContainer: {
-    backgroundColor: '#fff',
-    margin: 20,
-    padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 16,
-  },
-  recentSection: {
-    backgroundColor: '#fff',
-    margin: 20,
-    padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  expenseItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-  },
-  expenseIcon: {
-    fontSize: 24,
-    marginRight: 12,
-  },
-  expenseDetails: {
-    flex: 1,
-  },
-  expenseDescription: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#111827',
-  },
-  expenseCategory: {
-    fontSize: 14,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  expenseDate: {
-    fontSize: 12,
-    color: '#9CA3AF',
-    marginTop: 2,
-  },
-  expenseAmount: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  emptyState: {
+  emptyBudgetCard: {
+    backgroundColor: '#1A2341',
+    borderRadius: 16,
     padding: 40,
+    marginHorizontal: 20,
+    marginVertical: 12,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ffffff10',
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 8,
   },
   emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#6B7280',
-    marginBottom: 8,
-  },
-  emptySubtext: {
     fontSize: 14,
-    color: '#9CA3AF',
+    color: '#8B93B0',
     textAlign: 'center',
+  },
+  bottomSpacing: {
+    height: 40,
   },
 })

@@ -85,10 +85,7 @@ export default function BudgetsScreen() {
         <Text style={styles.title}>Budgets</Text>
         <TouchableOpacity
           style={styles.addButton}
-          onPress={() => {
-            // TODO: Implement budget creation
-            console.log('Add budget - coming soon')
-          }}
+          onPress={() => router.push('/budgets/new')}
         >
           <Ionicons name="add" size={20} color="#fff" />
           <Text style={styles.addButtonText}>Add</Text>

@@ -30,7 +30,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const storedUser = await AsyncStorage.getItem('user')
 
       if (accessToken && storedUser) {
-        setUser(JSON.parse(storedUser))
+        const parsedUser = JSON.parse(storedUser)
+        setUser(parsedUser)
 
         // Optionally refresh user data from API
         try {
@@ -38,13 +39,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const freshUser = response.data.data.user
           setUser(freshUser)
           await AsyncStorage.setItem('user', JSON.stringify(freshUser))
-        } catch (error) {
+        } catch (error: any) {
           console.error('Failed to refresh user data:', error)
-          // If refresh fails, clear tokens
-          await SecureStore.deleteItemAsync('accessToken')
-          await SecureStore.deleteItemAsync('refreshToken')
-          await AsyncStorage.removeItem('user')
-          setUser(null)
+          // Only clear tokens if it's a real auth error (401), not network issues
+          if (error.response?.status === 401) {
+            console.log('Token expired or invalid, clearing auth state')
+            await SecureStore.deleteItemAsync('accessToken')
+            await SecureStore.deleteItemAsync('refreshToken')
+            await AsyncStorage.removeItem('user')
+            setUser(null)
+          } else {
+            // For other errors (network, server issues), keep the cached user
+            console.log('Using cached user data due to refresh error')
+          }
         }
       }
     } catch (error) {

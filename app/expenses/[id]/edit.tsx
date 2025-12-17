@@ -15,6 +15,7 @@ import { api } from '@/lib/api'
 import { Category, BankAccount } from '@/types'
 import { Picker } from '@react-native-picker/picker'
 import DateTimePicker from '@react-native-community/datetimepicker'
+import { Ionicons } from '@expo/vector-icons'
 
 export default function EditExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -47,7 +48,6 @@ export default function EditExpenseScreen() {
       console.log('📱 [Mobile] Bank accounts response:', accountsRes.data)
       console.log('📱 [Mobile] Expense response:', expenseRes.data)
 
-      // Backend returns { status: 'success', data: { categories: [...] } }
       const categoriesData = categoriesRes.data?.data?.categories || categoriesRes.data?.data || categoriesRes.data
       const accountsData = accountsRes.data?.data?.bankAccounts || accountsRes.data?.data || accountsRes.data
       const expenseData = expenseRes.data?.data?.expense || expenseRes.data?.data || expenseRes.data
@@ -107,43 +107,52 @@ export default function EditExpenseScreen() {
   if (loadingData) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#2563EB" />
+        <ActivityIndicator size="large" color="#4DD4D8" />
+        <Text style={styles.loadingText}>Loading expense...</Text>
       </View>
     )
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.cancelButton}>Cancel</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#4DD4D8" />
         </TouchableOpacity>
         <Text style={styles.title}>Edit Expense</Text>
-        <View style={{ width: 60 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <View style={styles.form}>
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Amount (TRY) *</Text>
-          <TextInput
-            style={styles.input}
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-            placeholder="0.00"
-            editable={!loading}
-          />
+          <Text style={styles.label}>Amount (₺) *</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="cash-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor="#8B93B0"
+              editable={!loading}
+            />
+          </View>
         </View>
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Description</Text>
-          <TextInput
-            style={styles.input}
-            value={description}
-            onChangeText={setDescription}
-            placeholder="e.g., Grocery shopping"
-            editable={!loading}
-          />
+          <View style={styles.inputContainer}>
+            <Ionicons name="text-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="e.g., Grocery shopping"
+              placeholderTextColor="#8B93B0"
+              editable={!loading}
+            />
+          </View>
         </View>
 
         <View style={styles.inputGroup}>
@@ -153,6 +162,7 @@ export default function EditExpenseScreen() {
             onPress={() => setShowDatePicker(true)}
             disabled={loading}
           >
+            <Ionicons name="calendar-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
             <Text style={styles.dateText}>{date.toLocaleDateString()}</Text>
           </TouchableOpacity>
 
@@ -165,6 +175,7 @@ export default function EditExpenseScreen() {
                 setShowDatePicker(Platform.OS === 'ios')
                 if (selectedDate) setDate(selectedDate)
               }}
+              themeVariant="dark"
             />
           )}
         </View>
@@ -172,17 +183,21 @@ export default function EditExpenseScreen() {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Category *</Text>
           <View style={styles.pickerContainer}>
+            <Ionicons name="pricetag-outline" size={20} color="#8B93B0" style={styles.pickerIcon} />
             <Picker
               selectedValue={categoryId}
               onValueChange={setCategoryId}
               enabled={!loading}
+              style={styles.picker}
+              dropdownIconColor="#8B93B0"
             >
-              <Picker.Item label="Select a category" value="" />
+              <Picker.Item label="Select a category" value="" color="#8B93B0" />
               {categories.map((cat) => (
                 <Picker.Item
                   key={cat.id}
                   label={`${cat.icon || ''} ${cat.name}`}
                   value={cat.id}
+                  color="#FFFFFF"
                 />
               ))}
             </Picker>
@@ -192,17 +207,21 @@ export default function EditExpenseScreen() {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Bank Account</Text>
           <View style={styles.pickerContainer}>
+            <Ionicons name="card-outline" size={20} color="#8B93B0" style={styles.pickerIcon} />
             <Picker
               selectedValue={bankAccountId}
               onValueChange={setBankAccountId}
               enabled={!loading}
+              style={styles.picker}
+              dropdownIconColor="#8B93B0"
             >
-              <Picker.Item label="None" value="" />
+              <Picker.Item label="None" value="" color="#8B93B0" />
               {bankAccounts.map((account) => (
                 <Picker.Item
                   key={account.id}
                   label={account.bankName}
                   value={account.id}
+                  color="#FFFFFF"
                 />
               ))}
             </Picker>
@@ -215,9 +234,12 @@ export default function EditExpenseScreen() {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.submitButtonText}>Update Expense</Text>
+            <>
+              <Text style={styles.submitButtonText}>Update Expense</Text>
+              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+            </>
           )}
         </TouchableOpacity>
       </View>
@@ -228,11 +250,16 @@ export default function EditExpenseScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#0A0E27',
   },
   centered: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#8B93B0',
   },
   header: {
     flexDirection: 'row',
@@ -241,16 +268,18 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 60,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: '#ffffff10',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#111827',
-  },
-  cancelButton: {
-    fontSize: 16,
-    color: '#2563EB',
+    color: '#FFFFFF',
   },
   form: {
     padding: 20,
@@ -259,48 +288,75 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   label: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#374151',
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
     marginBottom: 8,
   },
-  input: {
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A2341',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: '#ffffff20',
+    paddingHorizontal: 16,
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 14,
     fontSize: 16,
-    backgroundColor: '#fff',
+    color: '#FFFFFF',
   },
   dateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A2341',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    padding: 12,
-    backgroundColor: '#fff',
+    borderColor: '#ffffff20',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   dateText: {
+    flex: 1,
     fontSize: 16,
-    color: '#111827',
+    color: '#FFFFFF',
   },
   pickerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A2341',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    backgroundColor: '#fff',
+    borderColor: '#ffffff20',
+    paddingLeft: 16,
+  },
+  pickerIcon: {
+    marginRight: 12,
+  },
+  picker: {
+    flex: 1,
+    color: '#FFFFFF',
   },
   submitButton: {
-    backgroundColor: '#2563EB',
+    flexDirection: 'row',
+    backgroundColor: '#4DD4D8',
+    borderRadius: 12,
     padding: 16,
-    borderRadius: 8,
-    marginTop: 32,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 32,
+    gap: 8,
   },
   submitButtonDisabled: {
-    backgroundColor: '#93C5FD',
+    backgroundColor: '#4DD4D850',
   },
   submitButtonText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

@@ -48,6 +48,13 @@ apiClient.interceptors.request.use(
       const token = await SecureStore.getItemAsync('accessToken')
       if (token) {
         config.headers.Authorization = `Bearer ${token}`
+        if (__DEV__) {
+          console.log(`🔑 [API] Auth token added to ${config.method?.toUpperCase()} ${config.url}`)
+        }
+      } else {
+        if (__DEV__) {
+          console.warn(`⚠️ [API] No auth token found for ${config.method?.toUpperCase()} ${config.url}`)
+        }
       }
     } catch (error) {
       console.error('Error getting auth token:', error)
@@ -161,9 +168,12 @@ export const api = {
       startDate?: string
       endDate?: string
     }) => apiClient.get('/expenses', { params }),
-    
+
     getById: (id: string) => apiClient.get(`/expenses/${id}`),
-    
+
+    getMonthlySummary: (params?: { month?: string }) =>
+      apiClient.get('/expenses/monthly-summary', { params }),
+
     create: (data: {
       amount: number
       description?: string
@@ -173,10 +183,10 @@ export const api = {
       isRecurring?: boolean
       recurrencePattern?: string
     }) => apiClient.post('/expenses', data),
-    
+
     update: (id: string, data: any) =>
       apiClient.patch(`/expenses/${id}`, data),
-    
+
     delete: (id: string) => apiClient.delete(`/expenses/${id}`),
   },
 
@@ -199,7 +209,9 @@ export const api = {
   // Budgets
   budgets: {
     getAll: () => apiClient.get('/budgets'),
-    
+
+    getSummary: () => apiClient.get('/budgets/summary'),
+
     create: (data: {
       name: string
       totalAmount: number
@@ -211,17 +223,21 @@ export const api = {
         amount: number
       }>
     }) => apiClient.post('/budgets', data),
-    
+
     update: (id: string, data: any) =>
       apiClient.patch(`/budgets/${id}`, data),
-    
+
     delete: (id: string) => apiClient.delete(`/budgets/${id}`),
   },
 
   // Bank Accounts
   bankAccounts: {
     getAll: () => apiClient.get('/bank-accounts'),
-    
+
+    getSummary: () => apiClient.get('/bank-accounts/summary'),
+
+    sync: (id: string) => apiClient.post(`/bank-accounts/${id}/sync`),
+
     create: (data: {
       bankName: string
       accountNumber: string
@@ -229,10 +245,10 @@ export const api = {
       balance: number
       currency: string
     }) => apiClient.post('/bank-accounts', data),
-    
+
     update: (id: string, data: any) =>
       apiClient.patch(`/bank-accounts/${id}`, data),
-    
+
     delete: (id: string) => apiClient.delete(`/bank-accounts/${id}`),
   },
 
@@ -240,13 +256,65 @@ export const api = {
   analytics: {
     getSummary: (params?: { period?: string }) =>
       apiClient.get('/analytics/summary', { params }),
-    
+
+    getAnalyticsSummary: (params?: { month?: string }) =>
+      apiClient.get('/analytics/analytics-summary', { params }),
+
     getSpendingByCategory: (params?: {
       startDate?: string
       endDate?: string
     }) => apiClient.get('/analytics/spending-by-category', { params }),
-    
+
     getMonthlyTrends: (params?: { months?: number }) =>
       apiClient.get('/analytics/monthly-trends', { params }),
+  },
+
+  // Inflation
+  inflation: {
+    getCurrent: () => apiClient.get('/inflation/current'),
+
+    getHistory: (params?: { months?: number }) =>
+      apiClient.get('/inflation/history', { params }),
+
+    getForecast: (params?: { months?: number }) =>
+      apiClient.get('/inflation/forecast', { params }),
+
+    getBudgetImpact: (data?: { budgetId?: string }) =>
+      apiClient.post('/inflation/impact', data),
+
+    getCategoryRate: (category: string) =>
+      apiClient.get(`/inflation/category/${category}`),
+  },
+
+  // Deals
+  deals: {
+    getNearby: (params: { lat: number; lng: number; radius?: number }) =>
+      apiClient.get('/deals/nearby', { params }),
+
+    getByCategory: (category: string) =>
+      apiClient.get(`/deals/category/${category}`),
+
+    track: (dealId: string) =>
+      apiClient.post('/deals/track', { dealId }),
+
+    getSaved: () => apiClient.get('/deals/saved'),
+
+    markAsUsed: (dealId: string) =>
+      apiClient.post(`/deals/${dealId}/use`),
+  },
+
+  // Tips
+  tips: {
+    getAll: (params?: { priority?: string; category?: string }) =>
+      apiClient.get('/tips', { params }),
+
+    getPersonalized: () =>
+      apiClient.get('/tips/personalized'),
+
+    submitFeedback: (tipId: string, data: { helpful: boolean; dismiss?: boolean }) =>
+      apiClient.post(`/tips/${tipId}/feedback`, data),
+
+    markViewed: (tipId: string) =>
+      apiClient.post(`/tips/${tipId}/view`),
   },
 }

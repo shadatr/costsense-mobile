@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
 import { Category } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
@@ -42,11 +42,15 @@ export default function CategoriesScreen() {
   }
 
   const renderCategory = ({ item }: { item: Category }) => (
-    <View style={styles.categoryCard}>
+    <TouchableOpacity
+      style={styles.categoryCard}
+      activeOpacity={0.7}
+      onPress={() => router.push(`/categories/${item.id}/edit`)}
+    >
       <View
         style={[
           styles.iconContainer,
-          { backgroundColor: item.color || '#2563EB' + '20' },
+          { backgroundColor: item.color ? `${item.color}20` : '#2563EB20' },
         ]}
       >
         <Text style={styles.icon}>{item.icon || '💰'}</Text>
@@ -62,7 +66,7 @@ export default function CategoriesScreen() {
           style={[styles.colorDot, { backgroundColor: item.color }]}
         />
       )}
-    </View>
+    </TouchableOpacity>
   )
 
   return (
@@ -71,10 +75,7 @@ export default function CategoriesScreen() {
         <Text style={styles.title}>Categories</Text>
         <TouchableOpacity
           style={styles.addButton}
-          onPress={() => {
-            // TODO: Implement category creation
-            console.log('Add category - coming soon')
-          }}
+          onPress={() => router.push('/categories/new')}
         >
           <Ionicons name="add" size={20} color="#fff" />
           <Text style={styles.addButtonText}>Add</Text>

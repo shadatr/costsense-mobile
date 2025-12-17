@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { router } from 'expo-router'
 import { z } from 'zod'
+import { Ionicons } from '@expo/vector-icons'
 
 const registerSchema = z
   .object({
@@ -33,6 +34,8 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const { signUp } = useAuth()
 
   const handleSignUp = async () => {
@@ -45,12 +48,12 @@ export default function SignUpScreen() {
 
       // Attempt sign up
       await signUp(name, email, password)
-      
+
       // Navigate to main app
       router.replace('/(tabs)')
     } catch (err: any) {
       if (err instanceof z.ZodError) {
-        const messages = err.errors.map(e => e.message).join(', ')
+        const messages = err.errors.map((e) => e.message).join(', ')
         setError(messages || 'Validation error')
       } else {
         setError(err.message || 'Registration failed')
@@ -69,70 +72,113 @@ export default function SignUpScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.icon}>💰</Text>
+          <View style={styles.logoContainer}>
+            <Ionicons name="wallet" size={48} color="#4DD4D8" />
+          </View>
           <Text style={styles.title}>CostSense</Text>
-          <Text style={styles.subtitle}>Budget Coach</Text>
+          <Text style={styles.subtitle}>Stay ahead of inflation</Text>
         </View>
 
+        {/* Form */}
         <View style={styles.form}>
           <Text style={styles.formTitle}>Create Account</Text>
+          <Text style={styles.formSubtitle}>Sign up to get started</Text>
 
           {error ? (
             <View style={styles.errorContainer}>
+              <Ionicons name="alert-circle" size={20} color="#EF4444" />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Full Name</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="John Doe"
-              value={name}
-              onChangeText={setName}
-              autoComplete="name"
-              editable={!loading}
-            />
+            <View style={styles.inputContainer}>
+              <Ionicons name="person-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="John Doe"
+                placeholderTextColor="#8B93B0"
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                editable={!loading}
+              />
+            </View>
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="your@email.com"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              editable={!loading}
-            />
+            <View style={styles.inputContainer}>
+              <Ionicons name="mail-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="your@email.com"
+                placeholderTextColor="#8B93B0"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                editable={!loading}
+              />
+            </View>
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoComplete="password-new"
-              editable={!loading}
-            />
+            <View style={styles.inputContainer}>
+              <Ionicons name="lock-closed-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, styles.inputWithAction]}
+                placeholder="••••••••"
+                placeholderTextColor="#8B93B0"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                autoComplete="password"
+                editable={!loading}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.eyeButton}
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color="#8B93B0"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Confirm Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-              editable={!loading}
-            />
+            <View style={styles.inputContainer}>
+              <Ionicons name="lock-closed-outline" size={20} color="#8B93B0" style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, styles.inputWithAction]}
+                placeholder="••••••••"
+                placeholderTextColor="#8B93B0"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry={!showConfirmPassword}
+                autoComplete="password"
+                editable={!loading}
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={styles.eyeButton}
+              >
+                <Ionicons
+                  name={showConfirmPassword ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color="#8B93B0"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <TouchableOpacity
@@ -141,18 +187,24 @@ export default function SignUpScreen() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.buttonText}>Create Account</Text>
+              <>
+                <Text style={styles.buttonText}>Create Account</Text>
+                <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+              </>
             )}
           </TouchableOpacity>
 
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
           <View style={styles.footer}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity
-              onPress={() => router.push('/(auth)/signin')}
-              disabled={loading}
-            >
+            <TouchableOpacity onPress={() => router.push('/(auth)/signin')} disabled={loading}>
               <Text style={styles.link}>Sign In</Text>
             </TouchableOpacity>
           </View>
@@ -165,7 +217,7 @@ export default function SignUpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#0A0E27',
   },
   scrollContent: {
     flexGrow: 1,
@@ -176,94 +228,140 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 40,
   },
-  icon: {
-    fontSize: 64,
+  logoContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+    backgroundColor: '#1A2341',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
+    borderWidth: 2,
+    borderColor: '#4DD4D8',
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#111827',
+    color: '#FFFFFF',
+    marginBottom: 4,
   },
   subtitle: {
-    fontSize: 18,
-    color: '#6B7280',
-    marginTop: 4,
+    fontSize: 16,
+    color: '#8B93B0',
   },
   form: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
+    backgroundColor: '#1A2341',
+    borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#ffffff10',
   },
   formTitle: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#111827',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  formSubtitle: {
+    fontSize: 16,
+    color: '#8B93B0',
     marginBottom: 24,
-    textAlign: 'center',
   },
   errorContainer: {
-    backgroundColor: '#FEE2E2',
-    borderColor: '#FCA5A5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EF444420',
+    borderColor: '#EF4444',
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 16,
+    gap: 8,
   },
   errorText: {
-    color: '#DC2626',
+    flex: 1,
+    color: '#EF4444',
     fontSize: 14,
-    textAlign: 'center',
   },
   inputGroup: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   label: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#374151',
+    fontWeight: '600',
+    color: '#FFFFFF',
     marginBottom: 8,
   },
-  input: {
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0A0E27',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: '#ffffff20',
+    paddingHorizontal: 16,
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 14,
     fontSize: 16,
-    backgroundColor: '#fff',
+    color: '#FFFFFF',
+  },
+  inputWithAction: {
+    paddingRight: 40,
+  },
+  eyeButton: {
+    position: 'absolute',
+    right: 16,
+    padding: 4,
   },
   button: {
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
+    flexDirection: 'row',
+    backgroundColor: '#4DD4D8',
+    borderRadius: 12,
     padding: 16,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 8,
+    gap: 8,
   },
   buttonDisabled: {
-    backgroundColor: '#93C5FD',
+    backgroundColor: '#4DD4D850',
   },
   buttonText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 24,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#ffffff20',
+  },
+  dividerText: {
+    marginHorizontal: 16,
+    fontSize: 14,
+    color: '#8B93B0',
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 24,
   },
   footerText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#8B93B0',
   },
   link: {
     fontSize: 14,
-    color: '#2563EB',
+    color: '#4DD4D8',
     fontWeight: '600',
   },
 })
